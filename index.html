@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Daftar Hadir Siswa - SMPN 74 Bandung</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            .print-only { display: block !important; }
+            body { background: white !important; }
+            .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl { box-shadow: none !important; }
+            .border { border-color: #cbd5e1 !important; }
+        }
+        .print-only { display: none; }
+    </style>
+</head>
+<body class="bg-indigo-950 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ==================== HALAMAN AWAL (LOGIN & REKAP PUBLIK) ==================== -->
+    <div id="view-auth" class="flex-1 flex flex-col items-center justify-center p-4 sm:p-6">
+        <div class="w-full max-w-5xl">
+            <!-- Header Sekolah -->
+            <div class="text-center mb-6">
+                <div class="flex justify-center mb-3">
+                    <img src="7286f9c2-d5bd-47c8-89fd-07a6b2a7908b_2.jpg" alt="Logo SMP Negeri 74 Bandung"
+                        onerror="this.style.display='none'"
+                        class="h-24 w-24 sm:h-28 sm:w-28 object-contain drop-shadow-lg mx-auto rounded-2xl">
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-amber-400 tracking-tight">SMPN 74 BANDUNG</h1>
+                <p class="text-sm sm:text-base text-indigo-200 mt-1">Sistem Informasi Daftar Hadir &amp; Rekapitulasi Kehadiran Siswa</p>
+            </div>
+
+            <!-- Tab Switcher Halaman Awal -->
+            <div class="flex justify-center mb-6 no-print">
+                <div class="inline-flex flex-wrap justify-center gap-1 bg-white/10 p-1 rounded-2xl">
+                    <button id="auth-tab-login" onclick="switchAuthTab('login')"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-amber-400 text-indigo-950 shadow-sm">
+                        Login Admin
+                    </button>
+                    <button id="auth-tab-harian" onclick="switchAuthTab('harian')"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-indigo-100 hover:text-amber-300">
+                        Rekap Harian
+                    </button>
+                    <button id="auth-tab-rekap" onclick="switchAuthTab('rekap')"
+                        class="px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-indigo-100 hover:text-amber-300">
+                        Hasil Rekapan Kehadiran
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL 1: LOGIN ADMIN -->
+            <div id="panel-auth-login" class="max-w-md mx-auto bg-white rounded-3xl shadow-xl border-t-4 border-indigo-950 border-x border-b border-slate-100 p-6 sm:p-8">
+                <div class="text-center mb-6">
+                    <h2 class="text-xl font-extrabold text-indigo-950">Login Admin</h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">Masuk untuk mengelola daftar hadir dan data siswa.</p>
+                </div>
+
+                <form id="form-login" class="space-y-4">
+                    <div>
+                        <label for="login-username" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Username</label>
+                        <input type="text" id="login-username" required autocomplete="username" placeholder="Masukkan username"
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-900 focus:border-indigo-900">
+                    </div>
+                    <div>
+                        <label for="login-password" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Password</label>
+                        <input type="password" id="login-password" required autocomplete="current-password" placeholder="Masukkan password"
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-900 focus:border-indigo-900">
+                    </div>
+                    <p id="login-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+                        Username atau password salah. Silakan coba lagi.
+                    </p>
+                    <button type="submit"
+                        class="w-full py-3 bg-indigo-950 hover:bg-indigo-900 text-amber-400 text-sm font-bold rounded-xl shadow-md transition-colors">
+                        Masuk ke Dashboard Admin
+                    </button>
+                </form>
+            </div>
+
+            <!-- PANEL 1B: REKAP HARIAN (UNTUK ORANG TUA - SISWA TIDAK HADIR) -->
+            <div id="panel-auth-harian" class="hidden bg-white rounded-3xl shadow-xl border border-slate-100 p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Rekap Harian — Siswa Tidak Hadir</h2>
+                        <p class="text-xs text-slate-500">Informasi bagi orang tua untuk memantau siswa yang Sakit, Izin, atau Alpa pada hari ini.</p>
+                    </div>
+                    <span id="harian-pub-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 w-fit">
+                        0 Tidak Hadir
+                    </span>
+                </div>
+
+                <!-- Filter Rekap Harian Orang Tua -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <div>
+                        <label for="harian-pub-tanggal" class="block text-xs font-bold text-slate-600 uppercase mb-1">Tanggal</label>
+                        <input type="date" id="harian-pub-tanggal"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <div>
+                        <label for="harian-pub-kelas" class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Kelas</label>
+                        <select id="harian-pub-kelas"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <option value="ALL">Semua Kelas</option>
+                            <option value="VII-A">VII-A</option>
+                            <option value="VII-B">VII-B</option>
+                            <option value="VII-C">VII-C</option>
+                            <option value="VII-D">VII-D</option>
+                            <option value="VIII-A">VIII-A</option>
+                            <option value="VIII-B">VIII-B</option>
+                            <option value="IX-A">IX-A</option>
+                            <option value="IX-B">IX-B</option>
+                            <option value="IX-C">IX-C</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="harian-pub-search" class="block text-xs font-bold text-slate-600 uppercase mb-1">Cari Nama / NIS</label>
+                        <input type="text" id="harian-pub-search" placeholder="Ketik nama atau NIS..."
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                </div>
+
+                <!-- Ringkasan Ketidakhadiran Harian -->
+                <div class="grid grid-cols-3 gap-3 mb-5">
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-sky-700 uppercase">Sakit</p>
+                        <p id="harian-pub-stat-s" class="text-xl font-extrabold text-sky-800 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-amber-700 uppercase">Izin</p>
+                        <p id="harian-pub-stat-i" class="text-xl font-extrabold text-amber-800 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-rose-700 uppercase">Alpa</p>
+                        <p id="harian-pub-stat-a" class="text-xl font-extrabold text-rose-800 mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <!-- Tabel Siswa Tidak Hadir -->
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-600 text-xs uppercase font-bold">
+                            <tr>
+                                <th class="px-4 py-3 text-center w-12">No</th>
+                                <th class="px-4 py-3">NIS</th>
+                                <th class="px-4 py-3">Nama Siswa</th>
+                                <th class="px-4 py-3 text-center">Kelas</th>
+                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-harian-pub" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PANEL 2: HASIL REKAPAN KEHADIRAN PUBLIK -->
+            <div id="panel-auth-rekap" class="hidden bg-white rounded-3xl shadow-xl border border-slate-100 p-5 sm:p-7">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Hasil Rekapan Kehadiran Siswa</h2>
+                        <p class="text-xs text-slate-500">Data rekapitulasi kehadiran siswa SMPN 74 Bandung.</p>
+                    </div>
+                    <span id="pub-rekap-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 w-fit">
+                        0 Siswa
+                    </span>
+                </div>
+
+                <!-- Filter Publik -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+                    <div>
+                        <label for="pub-tgl-mulai" class="block text-xs font-bold text-slate-600 uppercase mb-1">Dari Tanggal</label>
+                        <input type="date" id="pub-tgl-mulai"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <div>
+                        <label for="pub-tgl-akhir" class="block text-xs font-bold text-slate-600 uppercase mb-1">Sampai Tanggal</label>
+                        <input type="date" id="pub-tgl-akhir"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <div>
+                        <label for="pub-filter-kelas" class="block text-xs font-bold text-slate-600 uppercase mb-1">Filter Kelas</label>
+                        <select id="pub-filter-kelas"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <option value="ALL">Semua Kelas</option>
+                            <option value="VII-A">VII-A</option>
+                            <option value="VII-B">VII-B</option>
+                            <option value="VII-C">VII-C</option>
+                            <option value="VII-D">VII-D</option>
+                            <option value="VIII-A">VIII-A</option>
+                            <option value="VIII-B">VIII-B</option>
+                            <option value="IX-A">IX-A</option>
+                            <option value="IX-B">IX-B</option>
+                            <option value="IX-C">IX-C</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="pub-search" class="block text-xs font-bold text-slate-600 uppercase mb-1">Cari Nama / NIS</label>
+                        <input type="text" id="pub-search" placeholder="Ketik nama atau NIS..."
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                </div>
+
+                <!-- Ringkasan Statistik Publik -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-emerald-700 uppercase">Hadir</p>
+                        <p id="pub-stat-h" class="text-xl font-extrabold text-emerald-800 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-sky-700 uppercase">Sakit</p>
+                        <p id="pub-stat-s" class="text-xl font-extrabold text-sky-800 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-amber-700 uppercase">Izin</p>
+                        <p id="pub-stat-i" class="text-xl font-extrabold text-amber-800 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-rose-700 uppercase">Alpa</p>
+                        <p id="pub-stat-a" class="text-xl font-extrabold text-rose-800 mt-0.5">0</p>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekap Publik (Per Hari) -->
+                <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-100 text-slate-600 text-xs uppercase font-bold">
+                            <tr>
+                                <th class="px-4 py-3 text-center w-12">No</th>
+                                <th class="px-4 py-3">Tanggal</th>
+                                <th class="px-4 py-3">NIS</th>
+                                <th class="px-4 py-3">Nama Siswa</th>
+                                <th class="px-4 py-3 text-center">Kelas</th>
+                                <th class="px-4 py-3 text-center">Status</th>
+                                <th class="px-4 py-3">Keterangan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-pub-rekap" class="divide-y divide-slate-100 bg-white"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DASHBOARD ADMIN ==================== -->
+    <div id="view-admin" class="hidden flex-1 flex flex-col">
+        <!-- Navbar Admin -->
+        <header class="bg-indigo-950 text-white shadow-md sticky top-0 z-30 no-print border-b-4 border-amber-400">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <img src="7286f9c2-d5bd-47c8-89fd-07a6b2a7908b_2.jpg" alt="Logo SMPN 74"
+                        onerror="this.style.display='none'"
+                        class="h-10 w-10 object-contain rounded-lg bg-white/10 p-0.5 shrink-0">
+                    <div class="truncate">
+                        <h1 class="font-bold text-base sm:text-lg leading-tight truncate text-amber-400">SMPN 74 Bandung</h1>
+                        <p class="text-[11px] text-indigo-200 truncate">Panel Admin Daftar Hadir Siswa</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                    <span id="live-clock" class="hidden md:inline-block text-xs font-medium text-amber-300 bg-white/10 px-3 py-1.5 rounded-lg"></span>
+                    <button onclick="logoutAdmin()"
+                        class="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-colors flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+                        </svg>
+                        Keluar
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigasi Tab Admin -->
+            <div class="bg-indigo-900/80 border-t border-white/10">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto gap-1 py-1.5">
+                    <button data-tab="ringkasan" onclick="switchAdminTab('ringkasan')"
+                        class="admin-nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-amber-400 text-indigo-950">
+                        Ringkasan
+                    </button>
+                    <button data-tab="absensi" onclick="switchAdminTab('absensi')"
+                        class="admin-nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-indigo-100 hover:bg-white/10">
+                        Form Daftar Hadir Hari Ini
+                    </button>
+                    <button data-tab="rekap" onclick="switchAdminTab('rekap')"
+                        class="admin-nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-indigo-100 hover:bg-white/10">
+                        Hasil Rekapan Kehadiran
+                    </button>
+                    <button data-tab="siswa" onclick="switchAdminTab('siswa')"
+                        class="admin-nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-indigo-100 hover:bg-white/10">
+                        Data Siswa
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Konten Utama Admin -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+            <!-- TAB 1: RINGKASAN -->
+            <section id="tab-ringkasan" class="admin-tab-panel space-y-6">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-amber-400">Ringkasan Kehadiran Hari Ini</h2>
+                        <p id="ringkasan-tanggal" class="text-xs sm:text-sm text-indigo-200"></p>
+                    </div>
+                    <button onclick="switchAdminTab('absensi')"
+                        class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors w-fit">
+                        + Isi Daftar Hadir Hari Ini
+                    </button>
+                </div>
+
+                <!-- Kartu Statistik -->
+                <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                        <p class="text-xs font-bold text-slate-500 uppercase">Total Siswa</p>
+                        <p id="stat-total-siswa" class="text-3xl font-extrabold text-slate-900 mt-1">0</p>
+                    </div>
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 shadow-sm">
+                        <p class="text-xs font-bold text-emerald-700 uppercase">Hadir</p>
+                        <p id="stat-hadir-hari-ini" class="text-3xl font-extrabold text-emerald-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 shadow-sm">
+                        <p class="text-xs font-bold text-sky-700 uppercase">Sakit</p>
+                        <p id="stat-sakit-hari-ini" class="text-3xl font-extrabold text-sky-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 shadow-sm">
+                        <p class="text-xs font-bold text-amber-700 uppercase">Izin</p>
+                        <p id="stat-izin-hari-ini" class="text-3xl font-extrabold text-amber-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 shadow-sm col-span-2 lg:col-span-1">
+                        <p class="text-xs font-bold text-rose-700 uppercase">Alpa</p>
+                        <p id="stat-alpa-hari-ini" class="text-3xl font-extrabold text-rose-800 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Ringkasan Per Kelas -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5">
+                    <h3 class="text-base font-bold text-slate-900 mb-4">Status Kehadiran Per Kelas (Hari Ini)</h3>
+                    <div id="grid-ringkasan-kelas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+                </div>
+            </section>
+
+            <!-- TAB 2: FORM DAFTAR HADIR HARI INI -->
+            <section id="tab-absensi" class="admin-tab-panel hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-amber-400">Form Daftar Hadir Hari Ini</h2>
+                        <p class="text-xs sm:text-sm text-indigo-200">Pilih tanggal dan kelas, lalu tandai status kehadiran siswa.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="tandaiSemuaHadir()"
+                            class="px-3.5 py-2 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-xl transition-colors">
+                            Tandai Semua Hadir
+                        </button>
+                        <button onclick="simpanAbsensiForm()"
+                            class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors">
+                            Simpan Daftar Hadir
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Form -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="form-tanggal" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Tanggal Absensi</label>
+                        <input type="date" id="form-tanggal"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+                    </div>
+                    <div>
+                        <label for="form-kelas" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Filter Kelas</label>
+                        <select id="form-kelas"
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+                            <option value="ALL">Semua Kelas (VII / VIII / IX)</option>
+                            <option value="VII-A">VII-A</option>
+                            <option value="VII-B">VII-B</option>
+                            <option value="VII-C">VII-C</option>
+                            <option value="VII-D">VII-D</option>
+                            <option value="VIII-A">VIII-A</option>
+                            <option value="VIII-B">VIII-B</option>
+                            <option value="IX-A">IX-A</option>
+                            <option value="IX-B">IX-B</option>
+                            <option value="IX-C">IX-C</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="form-search" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Cari Siswa</label>
+                        <input type="text" id="form-search" placeholder="Nama atau NIS..."
+                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:border-emerald-600">
+                    </div>
+                </div>
+
+                <!-- Tabel Form Daftar Hadir -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-slate-600 text-xs uppercase font-bold">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12">No</th>
+                                    <th class="px-4 py-3">NIS</th>
+                                    <th class="px-4 py-3">Nama Siswa</th>
+                                    <th class="px-4 py-3 text-center">Kelas</th>
+                                    <th class="px-4 py-3 text-center">Status Kehadiran</th>
+                                    <th class="px-4 py-3">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-form-absensi" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: HASIL REKAPAN KEHADIRAN (ADMIN) -->
+            <section id="tab-rekap" class="admin-tab-panel hidden space-y-5">
+                <!-- Kop Cetak (Hanya muncul saat Print) -->
+                <div class="print-only text-center border-b-2 border-slate-800 pb-4 mb-6">
+                    <h2 class="text-xl font-extrabold uppercase">Pemerintah Kota Bandung — Dinas Pendidikan</h2>
+                    <h1 class="text-2xl font-extrabold uppercase">SMPN 74 Bandung</h1>
+                    <p class="text-xs text-slate-600 mt-1">Laporan Rekapitulasi Kehadiran Siswa</p>
+                    <p id="print-periode" class="text-xs font-bold mt-2"></p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-amber-400">Hasil Rekapan Kehadiran</h2>
+                        <p class="text-xs sm:text-sm text-indigo-200">Filter berdasarkan rentang tanggal, kelas, lalu cetak atau ekspor ke CSV.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="cetakLaporan()"
+                            class="px-3.5 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold rounded-xl shadow-sm transition-colors">
+                            Cetak / Print Laporan
+                        </button>
+                        <button onclick="exportRekapCSV()"
+                            class="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm transition-colors">
+                            Ekspor CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Rekap -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 no-print">
+                    <div class="md:col-span-3">
+                        <label for="rekap-tgl-mulai" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Dari Tanggal</label>
+                        <input type="date" id="rekap-tgl-mulai"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <div class="md:col-span-3">
+                        <label for="rekap-tgl-akhir" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Sampai Tanggal</label>
+                        <input type="date" id="rekap-tgl-akhir"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                    <div class="md:col-span-3">
+                        <label for="rekap-kelas" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Filter Kelas</label>
+                        <select id="rekap-kelas"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                            <option value="ALL">Semua Kelas</option>
+                            <option value="VII-A">VII-A</option>
+                            <option value="VII-B">VII-B</option>
+                            <option value="VII-C">VII-C</option>
+                            <option value="VII-D">VII-D</option>
+                            <option value="VIII-A">VIII-A</option>
+                            <option value="VIII-B">VIII-B</option>
+                            <option value="IX-A">IX-A</option>
+                            <option value="IX-B">IX-B</option>
+                            <option value="IX-C">IX-C</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-3">
+                        <label for="rekap-search" class="block text-xs font-bold text-slate-600 uppercase mb-1.5">Cari Nama / NIS</label>
+                        <input type="text" id="rekap-search" placeholder="Nama atau NIS..."
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                    </div>
+                </div>
+
+                <!-- Mode Toggle -->
+                <div class="flex items-center gap-2 no-print">
+                    <button id="btn-mode-harian" onclick="setRekapMode('harian')"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white shadow-sm">
+                        Rekap Per Hari
+                    </button>
+                    <button id="btn-mode-siswa" onclick="setRekapMode('siswa')"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50">
+                        Rekap Per Siswa
+                    </button>
+                </div>
+
+                <!-- Ringkasan Periode -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-emerald-700 uppercase">Total Hadir</p>
+                        <p id="rekap-stat-h" class="text-xl font-extrabold text-emerald-800">0</p>
+                    </div>
+                    <div class="bg-sky-50 border border-sky-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-sky-700 uppercase">Total Sakit</p>
+                        <p id="rekap-stat-s" class="text-xl font-extrabold text-sky-800">0</p>
+                    </div>
+                    <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-amber-700 uppercase">Total Izin</p>
+                        <p id="rekap-stat-i" class="text-xl font-extrabold text-amber-800">0</p>
+                    </div>
+                    <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center">
+                        <p class="text-[11px] font-bold text-rose-700 uppercase">Total Alpa</p>
+                        <p id="rekap-stat-a" class="text-xl font-extrabold text-rose-800">0</p>
+                    </div>
+                </div>
+
+                <!-- Tabel Rekap Per Siswa -->
+                <div id="wrap-rekap-siswa" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-slate-600 text-xs uppercase font-bold">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12">No</th>
+                                    <th class="px-4 py-3">NIS</th>
+                                    <th class="px-4 py-3">Nama Siswa</th>
+                                    <th class="px-4 py-3 text-center">Kelas</th>
+                                    <th class="px-3 py-3 text-center text-emerald-700">H</th>
+                                    <th class="px-3 py-3 text-center text-sky-700">S</th>
+                                    <th class="px-3 py-3 text-center text-amber-700">I</th>
+                                    <th class="px-3 py-3 text-center text-rose-700">A</th>
+                                    <th class="px-4 py-3 text-center">% Hadir</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-rekap-siswa" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Tabel Riwayat Harian -->
+                <div id="wrap-rekap-harian" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-slate-600 text-xs uppercase font-bold">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12">No</th>
+                                    <th class="px-4 py-3">Tanggal</th>
+                                    <th class="px-4 py-3">NIS</th>
+                                    <th class="px-4 py-3">Nama Siswa</th>
+                                    <th class="px-4 py-3 text-center">Kelas</th>
+                                    <th class="px-4 py-3 text-center">Status</th>
+                                    <th class="px-4 py-3">Keterangan</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-rekap-harian" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: DATA SISWA -->
+            <section id="tab-siswa" class="admin-tab-panel hidden space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-amber-400 flex items-center gap-2">
+                            Data Siswa
+                            <span id="badge-total-siswa" class="text-xs font-bold bg-amber-400 text-indigo-950 px-2.5 py-0.5 rounded-full">0</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-indigo-200">Tambah, edit, atau hapus data siswa SMPN 74 Bandung.</p>
+                    </div>
+                    <button onclick="openModalSiswa()"
+                        class="px-4 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-colors w-fit">
+                        + Tambah Siswa
+                    </button>
+                </div>
+
+                <!-- Filter & Search Data Siswa -->
+                <div class="flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-2xl p-3 shadow-sm">
+                    <select id="filter-kelas-siswa" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        <option value="ALL">Semua Kelas</option>
+                        <option value="VII-A">VII-A</option>
+                        <option value="VII-B">VII-B</option>
+                        <option value="VII-C">VII-C</option>
+                        <option value="VII-D">VII-D</option>
+                        <option value="VIII-A">VIII-A</option>
+                        <option value="VIII-B">VIII-B</option>
+                        <option value="IX-A">IX-A</option>
+                        <option value="IX-B">IX-B</option>
+                        <option value="IX-C">IX-C</option>
+                    </select>
+                    <input type="text" id="search-siswa" placeholder="Cari nama / NIS..."
+                        class="flex-1 min-w-[180px] px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+
+                <!-- Tabel Data Siswa -->
+                <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-100 text-slate-600 text-xs uppercase font-bold">
+                                <tr>
+                                    <th class="px-4 py-3 text-center w-12">No</th>
+                                    <th class="px-4 py-3">NIS</th>
+                                    <th class="px-4 py-3">Nama Siswa</th>
+                                    <th class="px-4 py-3 text-center">Kelas</th>
+                                    <th class="px-4 py-3 text-center w-36">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-data-siswa" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ==================== MODAL TAMBAH / EDIT SISWA ==================== -->
+    <div id="modal-siswa" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 border border-slate-100">
+            <div class="flex items-center justify-between mb-4">
+                <h3 id="modal-siswa-title" class="text-lg font-extrabold text-slate-900">Tambah Siswa</h3>
+                <button onclick="closeModalSiswa()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            <form id="form-siswa" class="space-y-4">
+                <input type="hidden" id="input-siswa-id">
+                <div>
+                    <label for="input-nis" class="block text-xs font-bold text-slate-700 uppercase mb-1">NIS</label>
+                    <input type="text" id="input-nis" required placeholder="Contoh: 24090328"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label for="input-nama" class="block text-xs font-bold text-slate-700 uppercase mb-1">Nama Lengkap</label>
+                    <input type="text" id="input-nama" required placeholder="Nama lengkap siswa"
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label for="input-kelas" class="block text-xs font-bold text-slate-700 uppercase mb-1">Kelas</label>
+                    <select id="input-kelas" required
+                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        <option value="VII-A">VII-A</option>
+                        <option value="VII-B">VII-B</option>
+                        <option value="VII-C">VII-C</option>
+                        <option value="VII-D">VII-D</option>
+                        <option value="VIII-A">VIII-A</option>
+                        <option value="VIII-B">VIII-B</option>
+                        <option value="IX-A">IX-A</option>
+                        <option value="IX-B">IX-B</option>
+                        <option value="IX-C">IX-C</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModalSiswa()"
+                        class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm">
+                        Simpan Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL KONFIRMASI HAPUS (PENGGANTI confirm()) ==================== -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-sm p-6 border border-slate-100 text-center">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-2">Konfirmasi Hapus</h3>
+            <p id="confirm-message" class="text-sm text-slate-600 mb-6">Apakah Anda yakin ingin menghapus data siswa ini?</p>
+            <div class="flex justify-center gap-3">
+                <button onclick="closeConfirm()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">Batal</button>
+                <button id="btn-confirm-yes" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl">Ya, Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-bold transition-all no-print"></div>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        // Konfigurasi Konstanta & Storage Key
+        const STORAGE_SISWA_KEY = 'smpn74_data_siswa_v2';
+        const STORAGE_ABSENSI_KEY = 'smpn74_data_absensi_v2';
+        const STORAGE_AUTH_KEY = 'smpn74_admin_logged_in';
+
+        const ADMIN_USER = 'admin';
+        const ADMIN_PASS = 'password123';
+
+        const KELAS_LIST = ['VII-A', 'VII-B', 'VII-C', 'VII-D', 'VIII-A', 'VIII-B', 'IX-A', 'IX-B', 'IX-C'];
+
+        // Data awal siswa kelas IX-C SMPN 74 Bandung (27 Siswa)
+        const SISWA_IX_C = [
+            { id: '9c-01', nis: '24090301', nama: 'AISYAH DWI LESTARI', kelas: 'IX-C' },
+            { id: '9c-02', nis: '24090302', nama: 'ALVIAN MAHESSA', kelas: 'IX-C' },
+            { id: '9c-03', nis: '24090303', nama: 'ARKAN AQEELA ZULFADLI RAHMAT', kelas: 'IX-C' },
+            { id: '9c-04', nis: '24090304', nama: 'ASYIFA ADAWIYAH', kelas: 'IX-C' },
+            { id: '9c-05', nis: '24090305', nama: 'BASMALAH REZKY PUTRA', kelas: 'IX-C' },
+            { id: '9c-06', nis: '24090306', nama: 'CHIKA MEYLANI PUTRI', kelas: 'IX-C' },
+            { id: '9c-07', nis: '24090307', nama: 'DITA NUR ANGGRAENI PUTRI', kelas: 'IX-C' },
+            { id: '9c-08', nis: '24090308', nama: 'FRILA SYAFI MURRAN WIGUNA', kelas: 'IX-C' },
+            { id: '9c-09', nis: '24090309', nama: 'GHAAZI HASAN', kelas: 'IX-C' },
+            { id: '9c-10', nis: '24090310', nama: 'HICA REZIANA ZASWA', kelas: 'IX-C' },
+            { id: '9c-11', nis: '24090311', nama: 'MERISA PUTRI PATRICIA', kelas: 'IX-C' },
+            { id: '9c-12', nis: '24090312', nama: 'MOURISKA NADILLA PUTRI', kelas: 'IX-C' },
+            { id: '9c-13', nis: '24090313', nama: 'MUHAMMAD DYRHAM PUTRA GUNAWAN', kelas: 'IX-C' },
+            { id: '9c-14', nis: '24090314', nama: 'MUHAMMAD NABIL AL-DAFFA', kelas: 'IX-C' },
+            { id: '9c-15', nis: '24090315', nama: 'NAUFAL MAHARDIKA RAMDAN', kelas: 'IX-C' },
+            { id: '9c-16', nis: '24090316', nama: 'NAURA WILLY SAPUTRI', kelas: 'IX-C' },
+            { id: '9c-17', nis: '24090317', nama: 'RESTY APRIYANI', kelas: 'IX-C' },
+            { id: '9c-18', nis: '24090318', nama: 'RIANSYAH TOSEH PUTRA', kelas: 'IX-C' },
+            { id: '9c-19', nis: '24090319', nama: 'RIZAL HERLAMBANG', kelas: 'IX-C' },
+            { id: '9c-20', nis: '24090320', nama: 'RIZDKI NUR RAMADHAN', kelas: 'IX-C' },
+            { id: '9c-21', nis: '24090321', nama: 'SYAFA SRI HANDAYANI', kelas: 'IX-C' },
+            { id: '9c-22', nis: '24090322', nama: 'TEGAR ADI SAPUTRO', kelas: 'IX-C' },
+            { id: '9c-23', nis: '24090323', nama: 'TEGAR RESTU KURNIA', kelas: 'IX-C' },
+            { id: '9c-24', nis: '24090324', nama: 'VIERSHA JUNIAR', kelas: 'IX-C' },
+            { id: '9c-25', nis: '24090325', nama: 'WIKI SAPUTRA HERMAWAN', kelas: 'IX-C' },
+            { id: '9c-26', nis: '24090326', nama: 'YURIZCKA HAURA FADHILLAH', kelas: 'IX-C' },
+            { id: '9c-27', nis: '24090327', nama: 'ZIHAN PUTRI ZAKA FAZRILIANI', kelas: 'IX-C' }
+        ];
+
+        // State Aplikasi
+        let siswaList = [];
+        let absensiMap = {}; // Format: { 'YYYY-MM-DD': { 'siswaId': { status: 'H'|'S'|'I'|'A', catatan: '' } } }
+        let rekapMode = 'harian';
+        let pendingDeleteId = null;
+
+        // ==================== UTILITAS ====================
+        function getTodayISO() {
+            const d = new Date();
+            const offset = d.getTimezoneOffset() * 60000;
+            return new Date(d.getTime() - offset).toISOString().split('T')[0];
+        }
+
+        function formatTanggalIndo(isoDate) {
+            if (!isoDate) return '-';
+            const [y, m, d] = isoDate.split('-');
+            const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${parseInt(d, 10)} ${bulan[parseInt(m, 10) - 1]} ${y}`;
+        }
+
+        function getWaktuSekarang() {
+            return new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ' WIB';
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(msg, type = 'success') {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `fixed bottom-5 right-5 z-50 px-5 py-3 rounded-2xl shadow-xl text-white text-sm font-bold no-print ${
+                type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-700'
+            }`;
+            el.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3000);
+        }
+
+        // ==================== STORAGE ====================
+        function loadStorage() {
+            try {
+                const rawSiswa = localStorage.getItem(STORAGE_SISWA_KEY);
+                siswaList = rawSiswa ? JSON.parse(rawSiswa) : [];
+            } catch (e) {
+                siswaList = [];
+            }
+
+            try {
+                const rawAbsensi = localStorage.getItem(STORAGE_ABSENSI_KEY);
+                absensiMap = rawAbsensi ? JSON.parse(rawAbsensi) : {};
+            } catch (e) {
+                absensiMap = {};
+            }
+
+            // Sinkronisasi otomatis 27 siswa IX-C jika belum ada
+            const existingIds = new Set(siswaList.map(s => s.id));
+            const existingNamaKelas = new Set(siswaList.map(s => `${s.nama.toUpperCase()}|${s.kelas}`));
+            let added = false;
+            SISWA_IX_C.forEach(s => {
+                if (!existingIds.has(s.id) && !existingNamaKelas.has(`${s.nama.toUpperCase()}|${s.kelas}`)) {
+                    siswaList.push({ ...s });
+                    added = true;
+                }
+            });
+            if (added || siswaList.length === 0) {
+                saveSiswa();
+            }
+        }
+
+        function saveSiswa() {
+            try {
+                localStorage.setItem(STORAGE_SISWA_KEY, JSON.stringify(siswaList));
+            } catch (e) {
+                showToast('Gagal menyimpan data siswa ke penyimpanan lokal.', 'error');
+            }
+        }
+
+        function saveAbsensi() {
+            try {
+                localStorage.setItem(STORAGE_ABSENSI_KEY, JSON.stringify(absensiMap));
+            } catch (e) {
+                showToast('Gagal menyimpan data absensi ke penyimpanan lokal.', 'error');
+            }
+        }
+
+        // ==================== AUTENTIKASI ====================
+        function cekAuth() {
+            const isLoggedIn = localStorage.getItem(STORAGE_AUTH_KEY) === 'true';
+            document.getElementById('view-auth').classList.toggle('hidden', isLoggedIn);
+            document.getElementById('view-admin').classList.toggle('hidden', !isLoggedIn);
+            if (isLoggedIn) {
+                renderRingkasan();
+                renderFormAbsensi();
+                renderRekapAdmin();
+                renderDataSiswa();
+            } else {
+                renderRekapPublik();
+            }
+        }
+
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            const isHarian = tab === 'harian';
+            const isRekap = tab === 'rekap';
+
+            document.getElementById('panel-auth-login').classList.toggle('hidden', !isLogin);
+            document.getElementById('panel-auth-harian').classList.toggle('hidden', !isHarian);
+            document.getElementById('panel-auth-rekap').classList.toggle('hidden', !isRekap);
+
+            const activeCls = 'px-5 py-2.5 rounded-xl text-sm font-bold transition-all bg-amber-400 text-indigo-950 shadow-sm';
+            const inactiveCls = 'px-5 py-2.5 rounded-xl text-sm font-bold transition-all text-indigo-100 hover:text-amber-300';
+
+            document.getElementById('auth-tab-login').className = isLogin ? activeCls : inactiveCls;
+            document.getElementById('auth-tab-harian').className = isHarian ? activeCls : inactiveCls;
+            document.getElementById('auth-tab-rekap').className = isRekap ? activeCls : inactiveCls;
+
+            if (isHarian) renderRekapHarianPublik();
+            if (isRekap) renderRekapPublik();
+        }
+
+        function logoutAdmin() {
+            localStorage.removeItem(STORAGE_AUTH_KEY);
+            document.getElementById('form-login').reset();
+            showToast('Anda telah keluar dari panel admin.', 'info');
+            cekAuth();
+        }
+
+        // ==================== NAVIGASI ADMIN ====================
+        function switchAdminTab(tabName) {
+            document.querySelectorAll('.admin-tab-panel').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.admin-nav-btn').forEach(btn => {
+                if (btn.dataset.tab === tabName) {
+                    btn.className = 'admin-nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all bg-amber-400 text-indigo-950 shadow-sm';
+                } else {
+                    btn.className = 'admin-nav-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all text-indigo-100 hover:bg-white/10';
+                }
+            });
+
+            if (tabName === 'ringkasan') renderRingkasan();
+            if (tabName === 'absensi') renderFormAbsensi();
+            if (tabName === 'rekap') renderRekapAdmin();
+            if (tabName === 'siswa') renderDataSiswa();
+        }
+
+        // ==================== RENDER: RINGKASAN ====================
+        function renderRingkasan() {
+            const today = getTodayISO();
+            document.getElementById('ringkasan-tanggal').textContent = `Tanggal: ${formatTanggalIndo(today)}`;
+            const recToday = absensiMap[today] || {};
+
+            let h = 0, s = 0, i = 0, a = 0;
+            siswaList.forEach(st => {
+                const status = recToday[st.id]?.status;
+                if (status === 'H') h++;
+                else if (status === 'S') s++;
+                else if (status === 'I') i++;
+                else if (status === 'A') a++;
+            });
+
+            document.getElementById('stat-total-siswa').textContent = siswaList.length;
+            document.getElementById('stat-hadir-hari-ini').textContent = h;
+            document.getElementById('stat-sakit-hari-ini').textContent = s;
+            document.getElementById('stat-izin-hari-ini').textContent = i;
+            document.getElementById('stat-alpa-hari-ini').textContent = a;
+
+            const grid = document.getElementById('grid-ringkasan-kelas');
+            grid.innerHTML = KELAS_LIST.map(kls => {
+                const members = siswaList.filter(st => st.kelas === kls);
+                let kh = 0, ks = 0, ki = 0, ka = 0;
+                members.forEach(st => {
+                    const status = recToday[st.id]?.status;
+                    if (status === 'H') kh++;
+                    else if (status === 'S') ks++;
+                    else if (status === 'I') ki++;
+                    else if (status === 'A') ka++;
+                });
+                return `
+                    <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50/70">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-extrabold text-slate-900">Kelas ${kls}</span>
+                            <span class="text-xs font-bold text-slate-500">${members.length} siswa</span>
+                        </div>
+                        <div class="grid grid-cols-4 gap-1.5 text-center text-xs font-bold">
+                            <div class="bg-emerald-100 text-emerald-800 rounded-lg py-1">H: ${kh}</div>
+                            <div class="bg-sky-100 text-sky-800 rounded-lg py-1">S: ${ks}</div>
+                            <div class="bg-amber-100 text-amber-800 rounded-lg py-1">I: ${ki}</div>
+                            <div class="bg-rose-100 text-rose-800 rounded-lg py-1">A: ${ka}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== RENDER: FORM DAFTAR HADIR HARI INI ====================
+        function renderFormAbsensi() {
+            const tgl = document.getElementById('form-tanggal').value || getTodayISO();
+            const kls = document.getElementById('form-kelas').value;
+            const q = document.getElementById('form-search').value.trim().toLowerCase();
+            const rec = absensiMap[tgl] || {};
+
+            const filtered = siswaList.filter(s => {
+                const matchKelas = kls === 'ALL' || s.kelas === kls;
+                const matchQ = !q || s.nama.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q);
+                return matchKelas && matchQ;
+            }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+
+            const tbody = document.getElementById('tbody-form-absensi');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada data siswa pada filter ini.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((s, idx) => {
+                const status = rec[s.id]?.status || 'H';
+                const catatan = rec[s.id]?.catatan || '';
+                const radioBtn = (val, label, activeClass) => `
+                    <label class="cursor-pointer">
+                        <input type="radio" name="status-${s.id}" value="${val}" class="sr-only peer" ${status === val ? 'checked' : ''}>
+                        <span class="inline-block px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-300 text-slate-600 peer-checked:${activeClass} transition-all">${label}</span>
+                    </label>
+                `;
+                return `
+                    <tr data-siswa-id="${s.id}" class="hover:bg-slate-50">
+                        <td class="px-4 py-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600">${escapeHtml(s.nis)}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.nama)}</td>
+                        <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(s.kelas)}</span></td>
+                        <td class="px-4 py-3">
+                            <div class="flex items-center justify-center gap-1.5">
+                                ${radioBtn('H', 'H', 'bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600')}
+                                ${radioBtn('S', 'S', 'bg-sky-600 peer-checked:text-white peer-checked:border-sky-600')}
+                                ${radioBtn('I', 'I', 'bg-amber-500 peer-checked:text-white peer-checked:border-amber-500')}
+                                ${radioBtn('A', 'A', 'bg-rose-600 peer-checked:text-white peer-checked:border-rose-600')}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3">
+                            <input type="text" data-catatan="${s.id}" value="${escapeHtml(catatan)}" placeholder="Catatan opsional..."
+                                class="w-full min-w-[140px] px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600">
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function tandaiSemuaHadir() {
+            document.querySelectorAll('#tbody-form-absensi tr[data-siswa-id]').forEach(row => {
+                const id = row.dataset.siswaId;
+                const radio = row.querySelector(`input[name="status-${id}"][value="H"]`);
+                if (radio) radio.checked = true;
+            });
+            showToast('Semua siswa yang tampil ditandai Hadir. Klik Simpan Daftar Hadir.', 'info');
+        }
+
+        function simpanAbsensiForm() {
+            const tgl = document.getElementById('form-tanggal').value || getTodayISO();
+            if (!absensiMap[tgl]) absensiMap[tgl] = {};
+
+            const rows = document.querySelectorAll('#tbody-form-absensi tr[data-siswa-id]');
+            if (rows.length === 0) {
+                showToast('Tidak ada siswa untuk disimpan.', 'error');
+                return;
+            }
+
+            rows.forEach(row => {
+                const id = row.dataset.siswaId;
+                const checked = row.querySelector(`input[name="status-${id}"]:checked`);
+                const catatanInput = row.querySelector(`input[data-catatan="${id}"]`);
+                absensiMap[tgl][id] = {
+                    status: checked ? checked.value : 'H',
+                    catatan: catatanInput ? catatanInput.value.trim() : ''
+                };
+            });
+
+            saveAbsensi();
+            renderRingkasan();
+            showToast(`Daftar hadir tanggal ${formatTanggalIndo(tgl)} berhasil disimpan!`);
+        }
+
+        function hitungRekap(tglMulai, tglAkhir, kls, q) {
+            const filteredSiswa = siswaList.filter(s => {
+                const matchKelas = kls === 'ALL' || s.kelas === kls;
+                const matchQ = !q || s.nama.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q);
+                return matchKelas && matchQ;
+            }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+
+            let totalH = 0, totalS = 0, totalI = 0, totalA = 0;
+            const perSiswaMap = {};
+            filteredSiswa.forEach(s => {
+                perSiswaMap[s.id] = { ...s, h: 0, s: 0, i: 0, a: 0, persen: 0 };
+            });
+
+            const harian = [];
+            const dates = Object.keys(absensiMap).sort((a, b) => b.localeCompare(a));
+            dates.forEach(tgl => {
+                if (tglMulai && tgl < tglMulai) return;
+                if (tglAkhir && tgl > tglAkhir) return;
+                const rec = absensiMap[tgl] || {};
+                filteredSiswa.forEach(s => {
+                    const entry = rec[s.id];
+                    if (!entry) return;
+                    const st = entry.status;
+                    if (st === 'H') { totalH++; perSiswaMap[s.id].h++; }
+                    else if (st === 'S') { totalS++; perSiswaMap[s.id].s++; }
+                    else if (st === 'I') { totalI++; perSiswaMap[s.id].i++; }
+                    else if (st === 'A') { totalA++; perSiswaMap[s.id].a++; }
+
+                    harian.push({
+                        tanggal: tgl,
+                        nis: s.nis,
+                        nama: s.nama,
+                        kelas: s.kelas,
+                        status: st,
+                        catatan: entry.catatan || '-'
+                    });
+                });
+            });
+
+            const perSiswa = Object.values(perSiswaMap).map(item => {
+                const total = item.h + item.s + item.i + item.a;
+                item.persen = total > 0 ? Math.round((item.h / total) * 100) : 0;
+                return item;
+            });
+
+            return { totalH, totalS, totalI, totalA, perSiswa, harian };
+        }
+
+        function renderRekapHarianPublik() {
+            const tgl = document.getElementById('harian-pub-tanggal').value || getTodayISO();
+            const kls = document.getElementById('harian-pub-kelas').value;
+            const q = document.getElementById('harian-pub-search').value.trim().toLowerCase();
+            const rec = absensiMap[tgl] || {};
+
+            const filteredSiswa = siswaList.filter(s => {
+                const matchKelas = kls === 'ALL' || s.kelas === kls;
+                const matchQ = !q || s.nama.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q);
+                return matchKelas && matchQ;
+            }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+
+            let countS = 0, countI = 0, countA = 0;
+            const absentRows = [];
+
+            filteredSiswa.forEach(s => {
+                const entry = rec[s.id];
+                if (entry && entry.status !== 'H') {
+                    if (entry.status === 'S') countS++;
+                    else if (entry.status === 'I') countI++;
+                    else if (entry.status === 'A') countA++;
+                    absentRows.push({
+                        nis: s.nis,
+                        nama: s.nama,
+                        kelas: s.kelas,
+                        status: entry.status,
+                        catatan: entry.catatan || '-'
+                    });
+                }
+            });
+
+            document.getElementById('harian-pub-stat-s').textContent = countS;
+            document.getElementById('harian-pub-stat-i').textContent = countI;
+            document.getElementById('harian-pub-stat-a').textContent = countA;
+            document.getElementById('harian-pub-badge').textContent = `${absentRows.length} Tidak Hadir`;
+
+            const tbody = document.getElementById('tbody-harian-pub');
+            if (absentRows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-emerald-700 font-medium">Tidak ada siswa yang tercatat tidak hadir pada ${formatTanggalIndo(tgl)}.</td></tr>`;
+                return;
+            }
+
+            const badgeStatus = {
+                S: 'bg-sky-100 text-sky-800',
+                I: 'bg-amber-100 text-amber-800',
+                A: 'bg-rose-100 text-rose-800'
+            };
+            const labelStatus = { S: 'Sakit', I: 'Izin', A: 'Alpa' };
+
+            tbody.innerHTML = absentRows.map((r, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-slate-600">${escapeHtml(r.nis)}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(r.nama)}</td>
+                    <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(r.kelas)}</span></td>
+                    <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStatus[r.status] || ''}">${labelStatus[r.status] || r.status}</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(r.catatan)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function renderRekapPublik() {
+            const tglMulai = document.getElementById('pub-tgl-mulai').value;
+            const tglAkhir = document.getElementById('pub-tgl-akhir').value;
+            const kls = document.getElementById('pub-filter-kelas').value;
+            const q = document.getElementById('pub-search').value.trim().toLowerCase();
+
+            const res = hitungRekap(tglMulai, tglAkhir, kls, q);
+            document.getElementById('pub-rekap-badge').textContent = `${res.harian.length} Data Harian`;
+            document.getElementById('pub-stat-h').textContent = res.totalH;
+            document.getElementById('pub-stat-s').textContent = res.totalS;
+            document.getElementById('pub-stat-i').textContent = res.totalI;
+            document.getElementById('pub-stat-a').textContent = res.totalA;
+
+            const tbody = document.getElementById('tbody-pub-rekap');
+            if (res.harian.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada data kehadiran pada periode ini.</td></tr>`;
+                return;
+            }
+
+            const badgeStatus = {
+                H: 'bg-emerald-100 text-emerald-800',
+                S: 'bg-sky-100 text-sky-800',
+                I: 'bg-amber-100 text-amber-800',
+                A: 'bg-rose-100 text-rose-800'
+            };
+            const labelStatus = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
+
+            tbody.innerHTML = res.harian.map((r, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
+                    <td class="px-4 py-3 text-xs font-medium text-slate-600">${formatTanggalIndo(r.tanggal)}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-slate-600">${escapeHtml(r.nis)}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(r.nama)}</td>
+                    <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(r.kelas)}</span></td>
+                    <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStatus[r.status] || ''}">${labelStatus[r.status] || r.status}</span></td>
+                    <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(r.catatan)}</td>
+                </tr>
+            `).join('');
+        }
+
+        function setRekapMode(mode) {
+            rekapMode = mode;
+            document.getElementById('wrap-rekap-siswa').classList.toggle('hidden', mode !== 'siswa');
+            document.getElementById('wrap-rekap-harian').classList.toggle('hidden', mode !== 'harian');
+            document.getElementById('btn-mode-siswa').className = mode === 'siswa'
+                ? 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white shadow-sm'
+                : 'px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50';
+            document.getElementById('btn-mode-harian').className = mode === 'harian'
+                ? 'px-4 py-2 rounded-xl text-xs font-bold bg-emerald-700 text-white shadow-sm'
+                : 'px-4 py-2 rounded-xl text-xs font-bold bg-white border border-slate-300 text-slate-600 hover:bg-slate-50';
+            renderRekapAdmin();
+        }
+
+        function renderRekapAdmin() {
+            const tglMulai = document.getElementById('rekap-tgl-mulai').value;
+            const tglAkhir = document.getElementById('rekap-tgl-akhir').value;
+            const kls = document.getElementById('rekap-kelas').value;
+            const q = document.getElementById('rekap-search').value.trim().toLowerCase();
+
+            document.getElementById('print-periode').textContent = `Periode: ${formatTanggalIndo(tglMulai)} s/d ${formatTanggalIndo(tglAkhir)} | Kelas: ${kls === 'ALL' ? 'Semua Kelas' : kls}`;
+
+            const res = hitungRekap(tglMulai, tglAkhir, kls, q);
+            document.getElementById('rekap-stat-h').textContent = res.totalH;
+            document.getElementById('rekap-stat-s').textContent = res.totalS;
+            document.getElementById('rekap-stat-i').textContent = res.totalI;
+            document.getElementById('rekap-stat-a').textContent = res.totalA;
+
+            const tbodySiswa = document.getElementById('tbody-rekap-siswa');
+            tbodySiswa.innerHTML = res.perSiswa.length === 0
+                ? `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Tidak ada data siswa.</td></tr>`
+                : res.perSiswa.map((s, idx) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600">${escapeHtml(s.nis)}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.nama)}</td>
+                        <td class="px-4 py-3 text-center"><span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(s.kelas)}</span></td>
+                        <td class="px-3 py-3 text-center font-bold text-emerald-700">${s.h}</td>
+                        <td class="px-3 py-3 text-center font-bold text-sky-700">${s.s}</td>
+                        <td class="px-3 py-3 text-center font-bold text-amber-700">${s.i}</td>
+                        <td class="px-3 py-3 text-center font-bold text-rose-700">${s.a}</td>
+                        <td class="px-4 py-3 text-center font-bold ${s.persen >= 75 ? 'text-emerald-700' : 'text-slate-600'}">${s.persen}%</td>
+                    </tr>
+                `).join('');
+
+            const tbodyHarian = document.getElementById('tbody-rekap-harian');
+            const badgeStatus = {
+                H: 'bg-emerald-100 text-emerald-800',
+                S: 'bg-sky-100 text-sky-800',
+                I: 'bg-amber-100 text-amber-800',
+                A: 'bg-rose-100 text-rose-800'
+            };
+            const labelStatus = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
+
+            tbodyHarian.innerHTML = res.harian.length === 0
+                ? `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat absensi pada periode ini.</td></tr>`
+                : res.harian.map((r, idx) => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
+                        <td class="px-4 py-3 text-xs font-medium text-slate-600">${formatTanggalIndo(r.tanggal)}</td>
+                        <td class="px-4 py-3 font-mono text-xs text-slate-600">${escapeHtml(r.nis)}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(r.nama)}</td>
+                        <td class="px-4 py-3 text-center text-xs font-bold">${escapeHtml(r.kelas)}</td>
+                        <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStatus[r.status] || ''}">${labelStatus[r.status] || r.status}</span></td>
+                        <td class="px-4 py-3 text-xs text-slate-600">${escapeHtml(r.catatan)}</td>
+                    </tr>
+                `).join('');
+        }
+
+        function cetakLaporan() {
+            window.print();
+        }
+
+        function exportRekapCSV() {
+            const tglMulai = document.getElementById('rekap-tgl-mulai').value;
+            const tglAkhir = document.getElementById('rekap-tgl-akhir').value;
+            const kls = document.getElementById('rekap-kelas').value;
+            const q = document.getElementById('rekap-search').value.trim().toLowerCase();
+            const res = hitungRekap(tglMulai, tglAkhir, kls, q);
+            const labelStatus = { H: 'Hadir', S: 'Sakit', I: 'Izin', A: 'Alpa' };
+
+            let csv = '';
+            if (rekapMode === 'harian') {
+                csv = 'No,Tanggal,NIS,Nama Siswa,Kelas,Status,Keterangan\n';
+                res.harian.forEach((r, idx) => {
+                    csv += `${idx + 1},"${formatTanggalIndo(r.tanggal)}","${r.nis}","${r.nama.replace(/"/g, '""')}","${r.kelas}","${labelStatus[r.status] || r.status}","${String(r.catatan).replace(/"/g, '""')}"\n`;
+                });
+            } else {
+                csv = 'No,NIS,Nama Siswa,Kelas,Hadir,Sakit,Izin,Alpa,Persentase Hadir\n';
+                res.perSiswa.forEach((s, idx) => {
+                    csv += `${idx + 1},"${s.nis}","${s.nama.replace(/"/g, '""')}","${s.kelas}",${s.h},${s.s},${s.i},${s.a},${s.persen}%\n`;
+                });
+            }
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rekap_Absensi_${rekapMode === 'harian' ? 'PerHari' : 'PerSiswa'}_SMPN74_${kls}_${tglMulai}_sd_${tglAkhir}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh!');
+        }
+
+        // ==================== RENDER & CRUD DATA SISWA ====================
+        function renderDataSiswa() {
+            const kls = document.getElementById('filter-kelas-siswa').value;
+            const q = document.getElementById('search-siswa').value.trim().toLowerCase();
+
+            const filtered = siswaList.filter(s => {
+                const matchKelas = kls === 'ALL' || s.kelas === kls;
+                const matchQ = !q || s.nama.toLowerCase().includes(q) || s.nis.toLowerCase().includes(q);
+                return matchKelas && matchQ;
+            }).sort((a, b) => a.kelas.localeCompare(b.kelas) || a.nama.localeCompare(b.nama));
+
+            document.getElementById('badge-total-siswa').textContent = `${filtered.length} Siswa`;
+            const tbody = document.getElementById('tbody-data-siswa');
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">Tidak ada data siswa ditemukan.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map((s, idx) => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 text-center text-slate-500">${idx + 1}</td>
+                    <td class="px-4 py-3 font-mono text-xs text-slate-600">${escapeHtml(s.nis)}</td>
+                    <td class="px-4 py-3 font-semibold text-slate-900">${escapeHtml(s.nama)}</td>
+                    <td class="px-4 py-3 text-center"><span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${escapeHtml(s.kelas)}</span></td>
+                    <td class="px-4 py-3 text-center">
+                        <div class="inline-flex gap-1.5">
+                            <button onclick="openModalSiswa('${s.id}')" class="px-2.5 py-1 bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-bold rounded-lg">Edit</button>
+                            <button onclick="askDeleteSiswa('${s.id}', '${escapeHtml(s.nama).replace(/'/g, "\\'")}')" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold rounded-lg">Hapus</button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function openModalSiswa(id = null) {
+            const modal = document.getElementById('modal-siswa');
+            const title = document.getElementById('modal-siswa-title');
+            if (id) {
+                const s = siswaList.find(item => item.id === id);
+                if (!s) return;
+                title.textContent = 'Edit Data Siswa';
+                document.getElementById('input-siswa-id').value = s.id;
+                document.getElementById('input-nis').value = s.nis;
+                document.getElementById('input-nama').value = s.nama;
+                document.getElementById('input-kelas').value = s.kelas;
+            } else {
+                title.textContent = 'Tambah Siswa Baru';
+                document.getElementById('form-siswa').reset();
+                document.getElementById('input-siswa-id').value = '';
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function closeModalSiswa() {
+            document.getElementById('modal-siswa').classList.add('hidden');
+        }
+
+        function askDeleteSiswa(id, nama) {
+            pendingDeleteId = id;
+            document.getElementById('confirm-message').textContent = `Apakah Anda yakin ingin menghapus siswa "${nama}"?`;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function closeConfirm() {
+            pendingDeleteId = null;
+            document.getElementById('modal-confirm').classList.add('hidden');
+        }
+
+        // ==================== EVENT LISTENERS ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            const today = getTodayISO();
+            document.getElementById('form-tanggal').value = today;
+            document.getElementById('rekap-tgl-mulai').value = today;
+            document.getElementById('rekap-tgl-akhir').value = today;
+            document.getElementById('pub-tgl-mulai').value = today;
+            document.getElementById('pub-tgl-akhir').value = today;
+            document.getElementById('harian-pub-tanggal').value = today;
+            // Live clock
+            const updateClock = () => {
+                document.getElementById('live-clock').textContent = getWaktuSekarang();
+            };
+            updateClock();
+            setInterval(updateClock, 1000);
+
+            // Load data & auth
+            loadStorage();
+            cekAuth();
+
+            // Login form submit
+            document.getElementById('form-login').addEventListener('submit', e => {
+                e.preventDefault();
+                const u = document.getElementById('login-username').value.trim();
+                const p = document.getElementById('login-password').value;
+                if (u === ADMIN_USER && p === ADMIN_PASS) {
+                    localStorage.setItem(STORAGE_AUTH_KEY, 'true');
+                    document.getElementById('login-error').classList.add('hidden');
+                    showToast('Selamat datang, Admin SMPN 74 Bandung!');
+                    cekAuth();
+                } else {
+                    document.getElementById('login-error').classList.remove('hidden');
+                }
+            });
+
+            // Form Tambah / Edit Siswa
+            document.getElementById('form-siswa').addEventListener('submit', e => {
+                e.preventDefault();
+                const id = document.getElementById('input-siswa-id').value;
+                const nis = document.getElementById('input-nis').value.trim();
+                const nama = document.getElementById('input-nama').value.trim().toUpperCase();
+                const kelas = document.getElementById('input-kelas').value;
+
+                if (id) {
+                    const idx = siswaList.findIndex(s => s.id === id);
+                    if (idx !== -1) {
+                        siswaList[idx] = { id, nis, nama, kelas };
+                        showToast('Data siswa berhasil diperbarui!');
+                    }
+                } else {
+                    siswaList.push({ id: 'sw-' + Date.now(), nis, nama, kelas });
+                    showToast('Siswa baru berhasil ditambahkan!');
+                }
+                saveSiswa();
+                closeModalSiswa();
+                renderDataSiswa();
+                renderRingkasan();
+            });
+
+            // Konfirmasi Hapus
+            document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+                if (pendingDeleteId) {
+                    siswaList = siswaList.filter(s => s.id !== pendingDeleteId);
+                    saveSiswa();
+                    renderDataSiswa();
+                    renderRingkasan();
+                    showToast('Data siswa berhasil dihapus.', 'info');
+                }
+                closeConfirm();
+            });
+
+            // Filter listeners
+            ['form-tanggal', 'form-kelas', 'form-search'].forEach(id => {
+                document.getElementById(id).addEventListener(id === 'form-search' ? 'input' : 'change', renderFormAbsensi);
+            });
+            ['rekap-tgl-mulai', 'rekap-tgl-akhir', 'rekap-kelas', 'rekap-search'].forEach(id => {
+                document.getElementById(id).addEventListener(id === 'rekap-search' ? 'input' : 'change', renderRekapAdmin);
+            });
+            ['pub-tgl-mulai', 'pub-tgl-akhir', 'pub-filter-kelas', 'pub-search'].forEach(id => {
+                document.getElementById(id).addEventListener(id === 'pub-search' ? 'input' : 'change', renderRekapPublik);
+            });
+            ['harian-pub-tanggal', 'harian-pub-kelas', 'harian-pub-search'].forEach(id => {
+                document.getElementById(id).addEventListener(id === 'harian-pub-search' ? 'input' : 'change', renderRekapHarianPublik);
+            });
+            ['filter-kelas-siswa', 'search-siswa'].forEach(id => {
+                document.getElementById(id).addEventListener(id === 'search-siswa' ? 'input' : 'change', renderDataSiswa);
+            });
+        });
+    </script>
+</body>
+</html>
